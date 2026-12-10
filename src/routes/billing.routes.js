@@ -40,6 +40,35 @@ router.get('/plans', (_req, res) => {
   ok(res, { plans: out, enabled: stripeEnabled() });
 });
 
+// GET /api/billing/overview — plan, usage, state, invoices
+router.get('/overview', A.requireAuth, asyncH(async (req, res) => {
+  const u = req.user;
+  const usage = await A.tenantScope(req, async (c) => ({
+    customers: (await c.query('SELECT count(*)::int n FROM customers WHERE is_active')).rows[0].n,
+    seats: (await c.query(`SELECT count(*)::int n FROM users WHERE status <> 'disabled'
+                             AND tenant_id = current_setting('app.tenant_id')::uuid`)).rows[0].n,
+    documents: (await c.query('SELECT count(*)::int n, coalesce(sum(size_bytes),0)::bigint AS b FROM documents')).rows[0]
+  }));
+  let invoices = [];
+  if (stripeEnabled() && req.perms && req.perms['billing.manage'] === true) {
+    try {
+      const t = await A.tenantScope(req, (c) => c.query(
+        `SELECT stripe_customer_id FROM tenants WHERE id = current_setting('app.tenant_id')::uuid`));
+      const cid = t.rows[0].stripe_customer_id;
+      if (cid) {
+        const list = await stripe().invoices.list({ customer: cid, limit: 24 });
+        invoices = list.data.map(i => ({ id: i.id, number: i.number, date: new Date(i.created * 1000).toISOString().slice(0, 10),
+          total: i.total / 100, currency: i.currency, status: i.status, url: i.hosted_invoice_url, pdf: i.invoice_pdf }));
+      }
+    } catch (_) { invoices = []; }
+  }
+  ok(res, {
+    plan: u.plan, status: u.tenant_status, state: req.billing, readOnly: !!req.readOnly, enforced: A.ENFORCE(),
+    trialEndsAt: u.trial_ends_at, currentPeriodEnd: u.current_period_end,
+    limits: { customers: u.max_customers, seats: u.max_seats }, usage, invoices, stripe: stripeEnabled()
+  });
+}));
+
 // POST /api/billing/checkout { plan, cycle }
 router.post('/checkout', A.requireAuth, A.requireOwner, asyncH(async (req, res) => {
   const plan = PLANS[req.body.plan];
@@ -71,13 +100,8 @@ router.post('/checkout', A.requireAuth, A.requireOwner, asyncH(async (req, res) 
     mode: 'subscription',
     customer: customerId,
     line_items: [{ price: priceId, quantity: 1 }],
-    // Let Stripe present every payment method you've enabled in the
-    // Stripe Dashboard that is eligible for this customer/currency —
-    // for a German (EUR) account that includes SEPA-Lastschrift, cards,
-    // and (where available) Giropay, Klarna, and others. Manage which
-    // ones appear under Settings → Payment methods in Stripe; no code
-    // change is needed to add or remove a method.
-    automatic_payment_methods: { enabled: true },
+    // Checkout offers every payment method enabled in the Stripe Dashboard (SEPA, cards, …) when
+    // payment_method_types is omitted — managed in Stripe, no code change needed.
     billing_address_collection: 'auto',
     success_url: base + '/?billing=ok',
     cancel_url: base + '/?billing=cancel',

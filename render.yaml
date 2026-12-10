@@ -60,22 +60,8 @@ services:
       mountPath: /var/data
       sizeGB: 5
 
-  - type: cron
-    name: vertragsmanager-daily
-    runtime: node
-    region: frankfurt
-    plan: starter
-    schedule: "0 5 * * *"
-    buildCommand: npm ci
-    startCommand: node src/cron-run.js
-    envVars:
-      - key: APP_URL
-        sync: false
-      - key: CRON_SECRET
-        fromService:
-          name: vertragsmanager
-          type: web
-          envVarKey: CRON_SECRET
+  # The daily renewal job runs inside the web service (src/jobs/scheduler.js);
+  # no separate cron service is needed.
 
 databases:
   - name: vertragsmanager-db

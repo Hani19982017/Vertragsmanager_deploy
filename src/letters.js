@@ -117,4 +117,50 @@ function match(q) {
   return null;
 }
 
-module.exports = { build, match, KINDS, SRV_DE };
+/**
+ * Editable templates (Einstellungen → Vorlagen) use {{variables}}.
+ * The variable context is built from real data; unknown variables stay
+ * visible as [name] so nothing is silently invented.
+ */
+const VARIABLES = [
+  'kunde.anrede', 'kunde.vorname', 'kunde.nachname', 'kunde.name', 'kunde.strasse', 'kunde.plz', 'kunde.ort',
+  'kunde.email', 'kunde.telefon', 'vertrag.sparte', 'vertrag.dienstleistung', 'vertrag.anbieter', 'vertrag.nummer',
+  'vertrag.tarif', 'vertrag.beginn', 'vertrag.ende', 'vertrag.kuendigungsfrist', 'vertrag.kuendigungstermin',
+  'vertrag.zaehlernummer', 'vertrag.versicherungsschein', 'firma.name', 'firma.strasse', 'firma.plz', 'firma.ort',
+  'firma.telefon', 'firma.email', 'mitarbeiter.name', 'heute', 'fehlende.dienstleistungen'
+];
+const SECTOR_DE = { energy: 'Energie', telecom: 'Telekommunikation', insurance: 'Versicherung' };
+
+function context(cu, c, tenant, user, opts) {
+  const o = opts || {};
+  return {
+    'kunde.anrede': cu && cu.salutation ? cu.salutation : '',
+    'kunde.vorname': cu ? cu.first_name : '', 'kunde.nachname': cu ? cu.last_name : '',
+    'kunde.name': cu ? [cu.first_name, cu.last_name].filter(Boolean).join(' ') : '',
+    'kunde.strasse': cu && cu.street, 'kunde.plz': cu && cu.postal_code, 'kunde.ort': cu && cu.city,
+    'kunde.email': cu && cu.email, 'kunde.telefon': cu && (cu.phone || cu.whatsapp),
+    'vertrag.sparte': c && SECTOR_DE[c.sector], 'vertrag.dienstleistung': c && SRV_DE[c.service_type],
+    'vertrag.anbieter': c && c.provider_name, 'vertrag.nummer': c && (c.contract_number || c.policy_number),
+    'vertrag.tarif': c && c.tariff_name, 'vertrag.beginn': c && c.start_date && de(c.start_date),
+    'vertrag.ende': c && c.end_date && de(c.end_date),
+    'vertrag.kuendigungsfrist': c && c.notice_period_days != null ? c.notice_period_days + ' Tage' : null,
+    'vertrag.kuendigungstermin': c && c.cancel_deadline && de(c.cancel_deadline),
+    'vertrag.zaehlernummer': c && c.meter_number, 'vertrag.versicherungsschein': c && c.policy_number,
+    'firma.name': tenant && tenant.company_name, 'firma.strasse': tenant && tenant.street,
+    'firma.plz': tenant && tenant.postal_code, 'firma.ort': tenant && tenant.city,
+    'firma.telefon': tenant && tenant.phone, 'firma.email': tenant && tenant.contact_email,
+    'mitarbeiter.name': user && user.name, 'heute': de(new Date().toISOString()),
+    'fehlende.dienstleistungen': (o.missing || []).slice(0, 3).map(x => SRV_DE[x] || x).join(', ')
+  };
+}
+
+function render(text, ctx) {
+  return String(text || '').replace(/\{\{\s*([a-zäöü.]+)\s*\}\}/gi, (m, k) => {
+    const key = k.toLowerCase();
+    if (!VARIABLES.includes(key)) return m;
+    const v = ctx[key];
+    return v === null || v === undefined || v === '' ? '[' + key + ']' : String(v);
+  });
+}
+
+module.exports = { build, match, KINDS, SRV_DE, VARIABLES, context, render };
