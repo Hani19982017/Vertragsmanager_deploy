@@ -2,37 +2,21 @@
 <html lang="de" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<meta name="description" content="Vertragsmanager — Kunden, Verträge und Kündigungsfristen für Energie-, Telekommunikations- und Versicherungsmakler.">
+<meta name="robots" content="noindex">
 <title>Vertragsmanager</title>
-<link rel="icon" href="/logo.png">
-<link rel="stylesheet" href="/styles.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.0/tesseract.min.js" defer></script>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/logo-256.png">
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css?v=__BUILD__">
+<link rel="modulepreload" href="/js/main.js?v=__BUILD__">
+<script type="module" src="/js/main.js?v=__BUILD__"></script>
 </head>
 <body>
-<div id="auth"></div>
-<div id="app" style="display:none"><div class="shell">
-  <button class="menuBtn" id="menuBtn" onclick="toggleNav()" aria-label="menu">☰</button>
-  <div class="side-ov" id="sideOv" onclick="closeNav()"></div>
-  <aside class="side" id="side">
-    <img src="/logo.png" alt="Vertragsmanager">
-    <nav class="nav" id="nav"></nav>
-    <div class="side-foot">
-      <b id="who"></b>
-      <div id="company" style="margin-bottom:6px"></div>
-      <button id="langBtn" style="font-size:12px"></button>
-      <button id="outBtn" style="font-size:12px;margin-inline-start:10px"></button>
-      <div class="lgl">
-        <a onclick="Legal('imp')">Impressum</a>
-        <a onclick="Legal('dsg')">Datenschutz</a>
-        <a onclick="Legal('agb')">AGB</a>
-        <a onclick="feedbackModal()" id="fbLink"></a>
-      </div>
-    </div>
-  </aside>
-  <main class="main" id="main"></main>
-</div></div>
-<div id="mod"></div><div id="toast"></div><div id="ck"></div>
-<script src="/app.js"></script>
+<div id="root"><div class="boot" aria-busy="true"><img src="/logo-128.png" alt="" width="56" height="56"><span class="boot-bar"><i></i></span></div></div>
+<noscript><div style="padding:40px;font-family:system-ui;text-align:center">Bitte aktivieren Sie JavaScript, um den Vertragsmanager zu verwenden.</div></noscript>
 </body>
 </html>
